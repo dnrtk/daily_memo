@@ -146,6 +146,7 @@ export const EditorGroup = forwardRef<EditorHandle, Props>(function EditorGroup(
           <Editor
             ref={ref}
             activePath={editorPath}
+            visible={mode !== "preview"}
             settings={settings}
             onDirtyChange={onDirtyChange}
             onError={onError}

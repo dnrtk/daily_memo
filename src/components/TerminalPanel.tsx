@@ -644,9 +644,14 @@ export const TermView = forwardRef<TermViewHandle, TermViewProps>(function TermV
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fontSize]);
 
-  // 表示されたらサイズを合わせてフォーカス
+  // 表示されたらサイズを合わせてフォーカス。
+  // 隠れたときはフォーカスを外す(非表示の入力欄に残ると、IME の変換中文字が画面左上に出る)
   useEffect(() => {
-    if (!shown) return;
+    if (!shown) {
+      const el = document.activeElement;
+      if (el instanceof HTMLElement && host.current?.contains(el)) el.blur();
+      return;
+    }
     requestAnimationFrame(() => {
       refit();
       term.current?.focus();

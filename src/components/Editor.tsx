@@ -44,6 +44,8 @@ export type CursorTarget = "end" | number;
 
 interface Props {
   activePath: string | null;
+  /** 親で非表示にされているか(プレビューのみ表示など)。false の間はフォーカスを持たない */
+  visible?: boolean;
   settings: EditorSettings;
   onDirtyChange(path: string, dirty: boolean): void;
   onError(message: string): void;
@@ -74,7 +76,7 @@ function languageFor(path: string): Extension {
 }
 
 export const Editor = forwardRef<EditorHandle, Props>(function Editor(
-  { activePath, settings, onDirtyChange, onError, onText, onTopLine },
+  { activePath, visible = true, settings, onDirtyChange, onError, onText, onTopLine },
   ref,
 ) {
   const host = useRef<HTMLDivElement>(null);
@@ -83,6 +85,11 @@ export const Editor = forwardRef<EditorHandle, Props>(function Editor(
   const active = useRef<string | null>(null);
   const pendingCursor = useRef(new Map<string, CursorTarget>());
 
+  /** 表示されているときだけフォーカスする(自身または祖先が hidden なら何もしない) */
+  const focusIfShown = () => {
+    if (host.current?.offsetParent) view.current?.focus();
+  };
+
   const applyCursor = (v: EditorView, target: CursorTarget) => {
     const doc = v.state.doc;
     const pos = target === "end" ? doc.length : doc.line(Math.min(Math.max(1, target), doc.lines)).from;
@@ -90,7 +97,7 @@ export const Editor = forwardRef<EditorHandle, Props>(function Editor(
       selection: { anchor: pos },
       effects: EditorView.scrollIntoView(pos, { y: target === "end" ? "nearest" : "start", yMargin: 48 }),
     });
-    v.focus();
+    focusIfShown();
   };
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
@@ -210,7 +217,7 @@ export const Editor = forwardRef<EditorHandle, Props>(function Editor(
             wrapC.reconfigure(settingsRef.current.line_wrapping ? EditorView.lineWrapping : []),
           ],
         });
-        v.focus();
+        focusIfShown();
         requestAnimationFrame(emitTopLine);
       } catch (e) {
         cb.current.onError(`開けませんでした: ${errorMessage(e)}`);
@@ -220,6 +227,13 @@ export const Editor = forwardRef<EditorHandle, Props>(function Editor(
       cancelled = true;
     };
   }, [activePath]);
+
+  // 非表示になった(タブを全部閉じた / プレビューのみにした)のにフォーカスが残っていると、
+  // 見えない contenteditable に入力され、IME の変換中文字が画面左上に出てしまう。外しておく
+  useEffect(() => {
+    const v = view.current;
+    if (v && (!activePath || !visible) && v.hasFocus) v.contentDOM.blur();
+  }, [activePath, visible]);
 
   // 設定変更の反映
   useEffect(() => {
@@ -302,9 +316,7 @@ export const Editor = forwardRef<EditorHandle, Props>(function Editor(
       }
       return "reloaded";
     },
-    focus() {
-      view.current?.focus();
-    },
+    focus: focusIfShown,
   }));
 
   return <div className="editor-host" ref={host} hidden={!activePath} />;

@@ -142,6 +142,16 @@ export default function App() {
     else terminal.current.ensureSession();
   }, [termOpen, termMounted]);
 
+  // ターミナルを隠したら、フォーカスをエディタへ戻す(TermView 側で非表示の入力欄からは外れる)
+  const prevTermOpen = useRef(termOpen);
+  useEffect(() => {
+    const closed = prevTermOpen.current && !termOpen;
+    prevTermOpen.current = termOpen;
+    if (!closed) return;
+    const el = document.activeElement;
+    if (!el || el === document.body || el.closest(".terminal-panel")) editorOf(focusedRef.current)?.focus();
+  }, [termOpen]);
+
   const toggleTerminal = () => {
     if (termOpen) {
       setTermOpen(false);
