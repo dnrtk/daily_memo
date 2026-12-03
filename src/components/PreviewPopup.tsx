@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from "react";
 import type { FileHit } from "../types";
 import { LocationView } from "./LocationView";
+import { clearDragSelection } from "../domSelection";
 
 interface Rect {
   x: number;
@@ -69,7 +70,7 @@ export function PreviewPopup({ file, index, terms, defaultLeft, onOpen, onClose 
     if (e.button !== 0) return;
     if (edge === "move" && (e.target as HTMLElement).closest("button")) return;
     e.preventDefault();
-    window.getSelection()?.removeAllRanges();
+    clearDragSelection();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     drag.current = { edge, sx: e.clientX, sy: e.clientY, start: rect };
     document.body.classList.add("dragging");

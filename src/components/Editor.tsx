@@ -181,7 +181,16 @@ export const Editor = forwardRef<EditorHandle, Props>(function Editor(
       raf = requestAnimationFrame(emitTopLine);
     };
     view.current.scrollDOM.addEventListener("scroll", onScroll, { passive: true });
+    // フォーカスを持ったまま DOM の選択範囲だけが消えると(removeAllRanges など)、
+    // CodeMirror はキャレットを書き戻さない。そのまま日本語入力すると IME が位置を得られず、
+    // 変換中の文字が画面左上に出るので、ここでキャレットを戻す
+    const onSelectionChange = () => {
+      const v = view.current;
+      if (v?.hasFocus && (document.getSelection()?.rangeCount ?? 0) === 0) v.focus();
+    };
+    document.addEventListener("selectionchange", onSelectionChange);
     return () => {
+      document.removeEventListener("selectionchange", onSelectionChange);
       cancelAnimationFrame(raf);
       darkQuery.removeEventListener("change", onScheme);
       view.current?.destroy();

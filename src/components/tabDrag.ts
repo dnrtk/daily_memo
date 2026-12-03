@@ -4,6 +4,7 @@
 // ドロップ先は data-drop 属性で表す:
 //   data-drop="editor:3"      … グループ(本文)。data-drop-split があれば右側 40% は「右に分割」
 //   data-drop="editor-tabs:3" … グループのタブバー(そのグループへ移動)
+import { clearDragSelection } from "../domSelection";
 
 export interface DropResult {
   /** 外で離した(切り離し) */
@@ -69,7 +70,7 @@ export function beginTabDrag(
       document.body.appendChild(ghost);
       document.body.classList.add("dragging", "tab-dragging");
     }
-    window.getSelection()?.removeAllRanges();
+    clearDragSelection();
     if (ghost) {
       ghost.style.left = `${ev.clientX + 12}px`;
       ghost.style.top = `${ev.clientY + 10}px`;

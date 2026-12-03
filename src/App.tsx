@@ -21,6 +21,7 @@ import { useSync } from "./useSync";
 import { AboutDialog } from "./components/AboutDialog";
 import { SplitDivider } from "./components/SplitDivider";
 import { dropGroupId, type DropResult } from "./components/tabDrag";
+import { clearDragSelection } from "./domSelection";
 
 type SideView = "files" | "search";
 
@@ -540,7 +541,7 @@ export default function App() {
   const startResize = (e: React.PointerEvent) => {
     if (e.button !== 0) return;
     e.preventDefault();
-    window.getSelection()?.removeAllRanges();
+    clearDragSelection();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     setResizing(true);
     document.body.classList.add("dragging", "col-resize");
